@@ -1,12 +1,50 @@
-version: "3.7"
-
 services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: arclight-dev
+    profiles:
+      - dev
+    working_dir: /app
+    volumes:
+      - .:/app
+      - bundle_bookworm:/usr/local/bundle
+      - test_app_v2:/generated
+    environment:
+      BINDING: 0.0.0.0
+      SOLR_URL: http://solr:8983/solr/blacklight-core
+      ENGINE_CART_DESTINATION: /generated/test_app
+    command:
+      - sh
+      - -ec
+      - |
+        bundle install
+        yarn link
+        bundle exec rake arclight:generate
+        bundle install
+        cd /generated/test_app
+        if ! node -e 'const p = require("./package.json"); const deps = {...p.dependencies, ...p.devDependencies}; process.exit(["sass", "bootstrap", "bootstrap-icons", "@popperjs/core", "postcss", "postcss-cli", "autoprefixer", "nodemon"].every(name => deps[name]) ? 0 : 1)'; then
+          echo "Installing missing CSS dependencies in the generated app..."
+          yarn add sass bootstrap bootstrap-icons @popperjs/core postcss postcss-cli autoprefixer nodemon
+        fi
+        yarn install --frozen-lockfile
+        yarn link arclight
+        exec bin/dev
+    ports:
+      - 3000:3000
+
   solr:
     image: solr:9.7.0
     volumes:
-      - $PWD/solr/conf:/opt/solr/conf
+      - ./solr/conf:/opt/solr/conf:ro
     ports:
-      - 8983:8983
+      - 8984:8983
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8983/solr/blacklight-core/admin/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     entrypoint:
       - docker-entrypoint.sh
       - solr-precreate
@@ -14,3 +52,7 @@ services:
       - /opt/solr/conf
       - "-Xms256m"
       - "-Xmx512m"
+
+volumes:
+  bundle_bookworm:
+  test_app_v2:

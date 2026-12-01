@@ -21,6 +21,7 @@ Capybara.javascript_driver = :headless_chrome
 Capybara.register_driver :headless_chrome do |app|
   Capybara::Selenium::Driver.load_selenium
   browser_options = ::Selenium::WebDriver::Chrome::Options.new.tap do |opts|
+    opts.binary = ENV['CHROME_BIN'] if ENV['CHROME_BIN']
     opts.args << '--headless'
     opts.args << '--disable-gpu'
     opts.args << '--no-sandbox'

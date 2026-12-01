@@ -68,11 +68,13 @@ namespace :arclight do
 
       within_test_app do
         # Sets the REPOSITORY_ID to the name of the file's containing directory
-        system("REPOSITORY_ID=#{File.basename(dir)} " \
-               "REPOSITORY_FILE=#{Arclight::Engine.root}/spec/fixtures/config/repositories.yml " \
-               "DIR=#{Arclight::Engine.root}/#{dir} " \
-               'SOLR_URL=http://127.0.0.1:8983/solr/blacklight-core ' \
-               'rake arclight:index_dir')
+        env = {
+          'REPOSITORY_ID' => File.basename(dir),
+          'REPOSITORY_FILE' => "#{Arclight::Engine.root}/spec/fixtures/config/repositories.yml",
+          'DIR' => "#{Arclight::Engine.root}/#{dir}",
+          'SOLR_URL' => ENV.fetch('SOLR_URL', 'http://127.0.0.1:8983/solr/blacklight-core')
+        }
+        raise "Failed to index #{dir}" unless system(env, 'rake arclight:index_dir')
       end
     end
   end

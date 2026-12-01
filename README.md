@@ -89,7 +89,41 @@ See the [CONTRIBUTORS](CONTRIBUTORS.md) file.
 
 ### Start Solr
 
-ArcLight requires Solr to be running.  For development you can start this using `solr_wrapper` or you may choose to use Docker. Start Solr using Docker by doing `docker compose up`.
+ArcLight requires Solr to be running. For development you can start this using `solr_wrapper` or use Docker for Solr alone with `docker compose up solr`.
+
+The Docker Solr service is available on the host at `http://localhost:8984/solr/blacklight-core`. Containers on the Compose network use `http://solr:8983/solr/blacklight-core` instead: `8984:8983` maps the host port to Solr's unchanged internal port.
+
+When running the indexing examples above on the host against Docker Solr, use port 8984 in the Traject URL or set `SOLR_URL=http://127.0.0.1:8984/solr/blacklight-core` for `arclight:seed`.
+
+### Run Rails and tests inside a container
+
+Start Solr, then start the app separately:
+
+```sh
+docker compose up -d solr
+docker compose up --build app
+```
+
+The app installs its dependencies and generates a development application on first startup; this may take a while. Use `--build` when the Dockerfile changes. Once ready, visit http://localhost:3000. The app does not start Solr or seed it automatically. To index the fixtures, run this while both services are running:
+
+```sh
+docker compose exec app bundle exec rake arclight:seed
+```
+
+Clear Solr Core
+```sh
+docker compose exec -w /generated/test_app app bundle exec rake arclight:destroy_index_docs
+```
+
+The `app` service mounts the repository at `/app`, so source edits are available directly in the container. Gems and the generated application are stored in Docker volumes; Ruby and Bundler are not required on the host. Use `docker compose up solr` to run Solr alone.
+
+The app image also includes Java and Chromium for the test suite. Run the CI test task in the container with:
+
+```sh
+docker compose run --rm --no-deps -e SOLR_URL=http://127.0.0.1:8983/solr/blacklight-core app sh -c "yarn link && bundle exec rake ci"
+```
+
+After building the image and installing gems as described above, this generates the test application, starts Solr inside the app container, and runs the RSpec suite, including headless browser specs. The separate `solr` service is not needed for this command.
 
 ### Run the test suite
 

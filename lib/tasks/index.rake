@@ -22,12 +22,18 @@ namespace :arclight do
   task index: :environment do
     raise 'Please specify your EAD document, ex. FILE=<path/to/ead.xml>' unless ENV['FILE']
 
-    print "Loading #{ENV.fetch('FILE', nil)} into index...\n"
+    file = ENV.fetch('FILE', nil)
+    print "Loading #{file} into index...\n"
     solr_url = ENV.fetch('SOLR_URL', Blacklight.default_index.connection.base_uri)
     elapsed_time = Benchmark.realtime do
-      `bundle exec traject -u #{solr_url} -i xml -c #{Arclight::Engine.root}/lib/arclight/traject/ead2_config.rb #{ENV.fetch('FILE', nil)}`
+      config = Arclight::Engine.root.join('lib/arclight/traject/ead2_config.rb')
+      success = system(
+        'bundle', 'exec', 'traject', '-u', solr_url.to_s,
+        '-i', 'xml', '-c', config.to_s, file
+      )
+      raise "Failed to index #{file}" unless success
     end
-    print "Indexed #{ENV.fetch('FILE', nil)} (in #{elapsed_time.round(3)} secs).\n"
+    print "Indexed #{file} (in #{elapsed_time.round(3)} secs).\n"
   end
 
   desc 'Index a directory of EADs, use DIR=<path/to/directory> and REPOSITORY_ID=<myid>'
@@ -35,7 +41,7 @@ namespace :arclight do
     raise 'Please specify your directory, ex. DIR=<path/to/directory>' unless ENV['DIR']
 
     Dir.glob(File.join(ENV.fetch('DIR', nil), '*.xml')).each do |file|
-      system("rake arclight:index FILE=#{file}")
+      raise "Failed to index #{file}" unless system({ 'FILE' => file }, 'rake', 'arclight:index')
     end
   end
 

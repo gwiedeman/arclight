@@ -147,7 +147,10 @@ class CatalogController < ApplicationController
     config.add_facet_field 'repository', field: 'repository_ssim', limit: 10
     config.add_facet_field 'places', field: 'geogname_ssim', limit: 10
     config.add_facet_field 'access_subjects', field: 'access_subjects_ssim', limit: 10
-
+    config.add_facet_field 'resource_type', field: 'dado_resource_type_ssim', limit: 10
+    config.add_facet_field 'rights_statement', field: 'dado_rights_statement_ssim', limit: 10
+    config.add_facet_field 'preservation_package', field: 'dado_preservation_package_ssim', limit: 10
+    
     # Have BL send all facet field names to Solr, which has been the default
     # previously. Simply remove these lines if you'd rather use Solr request
     # handler defaults, or have no facets.
