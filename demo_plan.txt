@@ -1,0 +1,28 @@
+
+\arclight
+docker compose up solr
+docker compose up app
+
+\aspace_dev
+docker compose up
+
+Empty:
+http://localhost:3000/catalog?q=&search_field=all_fields
+http://127.0.0.1:8984/solr/blacklight-core/select?q=*:*&rows=0
+
+http://localhost/staff
+Solr console: http://127.0.0.1:8984/solr/#/blacklight-core/query
+
+
+Index apap018
+
+
+change config to true
+Uncomment custom mapper plugin
+Index:
+ua807
+ua935
+ger007
+apap039
+
+Uncomment Iframe
